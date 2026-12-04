@@ -1,0 +1,41 @@
+@media (max-width: 1050px) {
+  :root { --sidebar-width:220px; }
+  .metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .topbar { padding:0 25px; }
+  .page-content { padding:27px 25px 42px; }
+}
+@media (max-width: 760px) {
+  :root { --topbar-height:60px; }
+  .sidebar { display:none; }
+  .main-area { margin-left:0; padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  .topbar { padding:0 17px; }
+  .mobile-brand { display:flex; }
+  .breadcrumb-area { display:none; }
+  .topbar-actions { gap:11px; }
+  .today-label { display:none; }
+  .page-content { padding:25px 16px 30px; }
+  .page-heading { align-items:flex-start; flex-direction:column; margin-bottom:20px; }
+  .salon-chip { align-self:stretch; }
+  .metrics-grid { gap:10px; }
+  .metric-card { min-height:112px; padding:14px; }
+  .metric-value { font-size:1.3rem; margin-top:14px; }
+  .metric-top { font-size:10px; }
+  .dashboard-grid { grid-template-columns:1fr; gap:12px; }
+  .panel { padding:16px; }
+  .chart-empty { min-height:160px; }
+  .activity-panel { margin-top:12px; }
+  .mobile-nav {
+    position:fixed; z-index:30; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,1fr);
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+    background:var(--surface); border-top:1px solid var(--border);
+  }
+  .mobile-nav-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:48px; color:var(--text-muted); font-size:9px; font-weight:600; }
+  .mobile-nav-link svg { width:19px; height:19px; }
+  .mobile-nav-link.active { color:var(--primary); }
+  .section-placeholder { margin:25px auto; padding:25px 18px; }
+}
+@media (max-width: 380px) {
+  .metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .metric-card { padding:12px; }
+  .metric-value { font-size:1.15rem; }
+}

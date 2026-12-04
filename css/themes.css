@@ -1,0 +1,17 @@
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101A18;
+  --surface: #182522;
+  --surface-2: #20332D;
+  --primary: #36C98A;
+  --primary-hover: #52D99F;
+  --accent: #7ED1C1;
+  --text: #F2F7F4;
+  --text-muted: #A0B3AA;
+  --border: #2B4038;
+  --info: #83B5E8;
+  --success: #52D99F;
+  --warning: #E5B45D;
+  --danger: #F08080;
+  --shadow-card: 0 5px 24px rgba(0, 0, 0, .12);
+}

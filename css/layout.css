@@ -1,0 +1,3 @@
+.app-shell { min-height:100vh; }
+.sidebar { position:fixed; inset:0 auto 0 0; z-index:20; width:var(--sidebar-width); display:flex; flex-direction:column; padding:25px 17px 18px; background:var(--surface); border-right:1px solid var(--border); }
+.main-area { min-height:100vh; margin-left:var(--sidebar-width); }
