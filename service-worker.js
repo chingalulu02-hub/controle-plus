@@ -1,4 +1,4 @@
-const CACHE_NAME = "controle-plus-v2";
+const CACHE_NAME = "controle-plus-v4";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -45,21 +45,25 @@
 
     <main class="main-area">
       <header class="topbar">
-        <div class="mobile-brand">
-          <strong>CONTROLE<span>+</span></strong>
-        </div>
+        <div class="mobile-brand"><p id="salon-name-mobile" class="salon-name">O meu salão</p></div>
         <div class="breadcrumb-area">
           <span class="breadcrumb-muted">Workspace</span>
           <i data-lucide="chevron-right"></i>
           <strong id="page-crumb">Início</strong>
         </div>
         <div class="topbar-actions">
+          <p id="salon-name-desktop" class="salon-name desktop-salon-name">O meu salão</p>
           <span class="today-label" id="today-label"></span>
           <span class="connection-status" id="connection-status" role="status" aria-live="polite"><i data-lucide="wifi"></i><span>Online</span></span>
+          <button class="icon-button notification-shortcut" id="notifications-shortcut" type="button" aria-label="Abrir notificações" title="Notificações">
+            <i data-lucide="bell"></i><span id="notification-count" class="notification-count" hidden>0</span>
+          </button>
           <button class="icon-button" id="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
-          <button class="user-avatar" type="button" aria-label="Perfil">S</button>
+          <button class="icon-button settings-shortcut" id="settings-shortcut" type="button" aria-label="Abrir definições" title="Definições">
+            <i data-lucide="settings"></i>
+          </button>
         </div>
       </header>
 
@@ -70,10 +74,11 @@
   </div>
 
   <nav class="mobile-nav" aria-label="Navegação móvel">
-    <a href="#inicio" class="mobile-nav-link active" data-route="inicio"><i data-lucide="layout-dashboard"></i><span>Início</span></a>
-    <a href="#financas" class="mobile-nav-link" data-route="financas"><i data-lucide="wallet"></i><span>Finanças</span></a>
+    <a href="#inicio" class="mobile-nav-link" data-route="inicio"><i data-lucide="layout-dashboard"></i><span>Início</span></a>
     <a href="#stock" class="mobile-nav-link" data-route="stock"><i data-lucide="package"></i><span>Stock</span></a>
+    <button class="mobile-nav-add" id="mobile-add-button" type="button" aria-label="Criar movimento" aria-haspopup="dialog"><i data-lucide="plus"></i></button>
     <a href="#relatorios" class="mobile-nav-link" data-route="relatorios"><i data-lucide="chart-no-axes-combined"></i><span>Relatórios</span></a>
+    <button class="mobile-nav-link mobile-more-button" id="mobile-more-button" type="button" aria-haspopup="dialog"><i data-lucide="menu"></i><span>Mais</span></button>
   </nav>
 
   <script src="https://unpkg.com/lucide@latest"></script>

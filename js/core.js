@@ -4,7 +4,9 @@
     transactions: "cp_transactions",
     products: "cp_products",
     settings: "cp_settings",
-    version: "cp_schema_version"
+    version: "cp_schema_version",
+    notifications: "cp_notifications",
+    stockStates: "cp_stock_states"
   };
   const DEFAULTS = {
     salonName: "O meu salão",
@@ -50,6 +52,45 @@
     saveTransactions: list => write(KEYS.transactions, list),
     saveProducts: list => write(KEYS.products, list),
     saveSettings: value => write(KEYS.settings, value),
+    notifications: () => read(KEYS.notifications, []),
+    saveNotifications: list => write(KEYS.notifications, list),
+    markNotificationRead(notificationId) {
+      return this.saveNotifications(this.notifications().map(item => item.id === notificationId ? { ...item, read: true, readAt: new Date().toISOString() } : item));
+    },
+    markAllNotificationsRead() {
+      return this.saveNotifications(this.notifications().map(item => item.read ? item : { ...item, read: true, readAt: new Date().toISOString() }));
+    },
+    syncStockAlerts() {
+      const states = read(KEYS.stockStates, {});
+      const notifications = this.notifications();
+      let changed = false;
+      for (const product of this.products()) {
+        const quantity = Math.max(0, Number(product.quantity) || 0);
+        const minimum = Math.max(0, Number(product.minimumStock) || 0);
+        const status = quantity === 0 ? "out" : (quantity <= minimum ? "low" : "ok");
+        const previous = states[product.id] || "ok";
+        if (status !== previous) {
+          states[product.id] = status;
+          changed = true;
+          if (status === "low" || status === "out") {
+            notifications.unshift({
+              id: id(), productId: product.id, productName: product.name,
+              type: status, quantity, minimumStock: minimum,
+              title: status === "out" ? "Stock esgotado" : "Stock baixo",
+              message: status === "out" ? `${product.name} está sem unidades disponíveis.` : `${product.name} atingiu o limite mínimo de stock.`,
+              createdAt: new Date().toISOString(), read: false
+            });
+          }
+        }
+      }
+      const existingIds = new Set(this.products().map(product => product.id));
+      Object.keys(states).forEach(productId => { if (!existingIds.has(productId)) { delete states[productId]; changed = true; } });
+      if (changed) {
+        write(KEYS.stockStates, states);
+        this.saveNotifications(notifications.slice(0, 200));
+      }
+      return notifications;
+    },
     addTransaction(data) {
       const list = this.transactions();
       list.unshift({ id: id(), ...data, createdAt: new Date().toISOString() });
@@ -65,14 +106,20 @@
     addProduct(data) {
       const list = this.products();
       list.unshift({ id: id(), ...data, createdAt: new Date().toISOString() });
-      return this.saveProducts(list);
+      const saved = this.saveProducts(list);
+      if (saved) this.syncStockAlerts();
+      return saved;
     },
     updateProduct(recordId, data) {
       const list = this.products().map(item => item.id === recordId ? { ...item, ...data, updatedAt: new Date().toISOString() } : item);
-      return this.saveProducts(list);
+      const saved = this.saveProducts(list);
+      if (saved) this.syncStockAlerts();
+      return saved;
     },
     deleteProduct(recordId) {
-      return this.saveProducts(this.products().filter(item => item.id !== recordId));
+      const saved = this.saveProducts(this.products().filter(item => item.id !== recordId));
+      if (saved) this.syncStockAlerts();
+      return saved;
     }
   };
 

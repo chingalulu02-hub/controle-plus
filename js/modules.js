@@ -97,22 +97,24 @@
   }
 
   function stockView() {
+    S.syncStockAlerts();
     const products = S.products();
     const query = (document.getElementById("stock-search")?.value || "").toLowerCase();
     const status = document.getElementById("stock-status")?.value || "all";
     const filtered = products.filter(p => {
-      const low = Number(p.quantity) <= Number(p.minimumStock);
+      const quantity = Number(p.quantity), low = quantity > 0 && quantity <= Number(p.minimumStock), out = quantity === 0;
       return (!query || `${p.name} ${p.category}`.toLowerCase().includes(query)) &&
-        (status === "all" || (status === "low" ? low : !low));
+        (status === "all" || (status === "low" ? low : status === "out" ? out : !low && !out));
     });
-    const lowCount = products.filter(p => Number(p.quantity) <= Number(p.minimumStock)).length;
+    const lowCount = products.filter(p => Number(p.quantity) > 0 && Number(p.quantity) <= Number(p.minimumStock)).length;
+    const outCount = products.filter(p => Number(p.quantity) === 0).length;
     return `<div class="page-heading"><div><div class="eyebrow">INVENTÁRIO</div><h1>Stock</h1><p>Controle os produtos e evite rupturas de stock.</p></div></div>
       <div class="quick-actions"><button class="primary-button" data-action="new-product"><i data-lucide="plus"></i> Adicionar produto</button></div>
-      <div class="metrics-grid metrics-grid-three"><article class="metric-card"><div class="metric-top"><span>Produtos registados</span><span class="metric-icon"><i data-lucide="package"></i></span></div><div class="metric-value">${products.length}</div></article><article class="metric-card"><div class="metric-top"><span>Stock baixo</span><span class="metric-icon"><i data-lucide="alert-triangle"></i></span></div><div class="metric-value">${lowCount}</div></article><article class="metric-card"><div class="metric-top"><span>Unidades em stock</span><span class="metric-icon"><i data-lucide="boxes"></i></span></div><div class="metric-value">${products.reduce((n,p)=>n+Number(p.quantity),0)}</div></article></div>
+      <div class="metrics-grid metrics-grid-four"><article class="metric-card"><div class="metric-top"><span>Produtos registados</span><span class="metric-icon"><i data-lucide="package"></i></span></div><div class="metric-value">${products.length}</div></article><article class="metric-card"><div class="metric-top"><span>Stock baixo</span><span class="metric-icon"><i data-lucide="alert-triangle"></i></span></div><div class="metric-value">${lowCount}</div></article><article class="metric-card"><div class="metric-top"><span>Esgotados</span><span class="metric-icon"><i data-lucide="alert-octagon"></i></span></div><div class="metric-value">${outCount}</div></article><article class="metric-card"><div class="metric-top"><span>Unidades em stock</span><span class="metric-icon"><i data-lucide="boxes"></i></span></div><div class="metric-value">${products.reduce((n,p)=>n+Number(p.quantity),0)}</div></article></div>
       <section class="panel"><div class="panel-header"><div><h2>Produtos</h2><div class="panel-subtitle">${filtered.length} produto(s)</div></div></div>
-      <div class="filters-row"><input id="stock-search" class="control-input" placeholder="Pesquisar produto..." value="${esc(query)}"><select id="stock-status" class="control-input"><option value="all">Todos os estados</option><option value="low" ${status==="low"?"selected":""}>Stock baixo</option><option value="ok" ${status==="ok"?"selected":""}>Stock suficiente</option></select></div>
+      <div class="filters-row"><input id="stock-search" class="control-input" placeholder="Pesquisar produto..." value="${esc(query)}"><select id="stock-status" class="control-input"><option value="all">Todos os estados</option><option value="low" ${status==="low"?"selected":""}>Stock baixo</option><option value="out" ${status==="out"?"selected":""}>Esgotados</option><option value="ok" ${status==="ok"?"selected":""}>Stock suficiente</option></select></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Produto</th><th>Quantidade</th><th>Stock mínimo</th><th>Custo</th><th>Estado</th><th>Acções</th></tr></thead><tbody>
-      ${filtered.length ? filtered.map(p => { const low=Number(p.quantity)<=Number(p.minimumStock); return `<tr><td><div class="table-title">${esc(p.name)}</div><div class="table-subtitle">${esc(p.category||"Sem categoria")}</div></td><td>${p.quantity}</td><td>${p.minimumStock}</td><td>${U.money(p.purchaseCost)}</td><td><span class="status-pill ${low?"status-low":"status-ok"}">${low?"Stock baixo":"Disponível"}</span></td><td><div class="row-actions"><button class="tiny-icon" data-edit-product="${p.id}" aria-label="Editar"><i data-lucide="pencil"></i></button><button class="tiny-icon danger" data-delete-product="${p.id}" aria-label="Eliminar"><i data-lucide="trash-2"></i></button></div></td></tr>`; }).join("") : tableEmpty("Ainda não existem produtos registados.")}
+      ${filtered.length ? filtered.map(p => { const out=Number(p.quantity)===0, low=!out && Number(p.quantity)<=Number(p.minimumStock); return `<tr><td><div class="table-title">${esc(p.name)}</div><div class="table-subtitle">${esc(p.category||"Sem categoria")}</div></td><td>${p.quantity}</td><td>${p.minimumStock}</td><td>${U.money(p.purchaseCost)}</td><td><span class="status-pill ${out?"status-out":low?"status-low":"status-ok"}">${out?"Esgotado":low?"Stock baixo":"Disponível"}</span></td><td><div class="row-actions"><button class="tiny-icon" data-edit-product="${p.id}" aria-label="Editar"><i data-lucide="pencil"></i></button><button class="tiny-icon danger" data-delete-product="${p.id}" aria-label="Eliminar"><i data-lucide="trash-2"></i></button></div></td></tr>`; }).join("") : tableEmpty("Ainda não existem produtos registados.")}
       </tbody></table></div></section>`;
   }
 
@@ -197,21 +199,32 @@
     categoryChart("report-expense-chart",expenseCats,"#315B8A");
   }
 
+  function notificationsView() {
+    const alerts = S.syncStockAlerts().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const unread = alerts.filter(item => !item.read).length;
+    return `<div class="page-heading"><div><div class="eyebrow">CENTRO DE ALERTAS</div><h1>Notificações</h1><p>Alertas sobre o estado do stock do salão.</p></div></div>
+      <section class="panel notification-panel"><div class="panel-header"><div><h2>Alertas de stock</h2><div class="panel-subtitle">${unread} por ler · ${alerts.length} no total</div></div>${unread ? `<button type="button" class="secondary-button" data-mark-all-read>Marcar tudo como lido</button>` : ""}</div>
+      ${alerts.length ? `<div class="notification-list">${alerts.map(item => `<article class="notification-row ${item.read ? "is-read" : ""} ${item.type === "out" ? "is-critical" : ""}"><span class="notification-symbol"><i data-lucide="${item.type === "out" ? "alert-octagon" : "alert-triangle"}"></i></span><div class="notification-copy"><strong>${esc(item.title)}</strong><p>${esc(item.message)}</p><small>${U.date((item.createdAt || "").slice(0,10))} · Quantidade actual: ${Number(item.quantity)}</small><div class="notification-actions"><button type="button" class="text-action" data-open-alert-product="${esc(item.productId)}" data-alert-id="${esc(item.id)}">Ver produto</button>${item.read ? `<span class="read-label">Lida</span>` : `<button type="button" class="text-action" data-mark-read="${esc(item.id)}">Marcar como lida</button>`}</div></div></article>`).join("")}</div>` : U.empty("Ainda não existem alertas de stock. Os alertas serão gerados quando um produto atingir o limite mínimo ou ficar esgotado.")}</section>`;
+  }
+
   function settingsView() {
     const settings = S.settings();
-    return `<div class="page-heading"><div><div class="eyebrow">PREFERÊNCIAS</div><h1>Definições</h1><p>Personalize a informação básica do seu salão.</p></div></div>
-      <section class="panel settings-panel"><form id="settings-form"><label class="field">Nome do salão<input name="salonName" required maxlength="70" value="${esc(settings.salonName)}"></label>
-      <div class="settings-divider"></div><h2>Categorias financeiras</h2><p class="panel-subtitle">Separe cada categoria por vírgulas. Os movimentos já registados mantêm as categorias originais.</p>
+    return `<div class="page-heading"><div><div class="eyebrow">PREFERÊNCIAS</div><h1>Definições</h1><p>Configure os dados e a experiência do seu salão.</p></div></div>
+      <section class="panel settings-panel"><form id="settings-form"><h2>Dados do salão</h2><label class="field">Nome do salão<input name="salonName" required maxlength="70" value="${esc(settings.salonName)}"></label>
+      <div class="settings-divider"></div><h2>Notificações</h2><p class="panel-subtitle">Consulte alertas internos de stock baixo e produtos esgotados.</p><a href="#notificacoes" data-route="notificacoes" class="secondary-button settings-link"><i data-lucide="bell"></i> Abrir centro de notificações</a>
+      <div class="settings-divider"></div><h2>Categorias</h2><p class="panel-subtitle">Separe cada categoria por vírgulas. Os movimentos já registados mantêm as categorias originais.</p>
       <label class="field">Categorias de entradas<textarea name="incomeCategories" rows="3">${esc(settings.categories.income.join(", "))}</textarea></label>
       <label class="field">Categorias de saídas<textarea name="expenseCategories" rows="3">${esc(settings.categories.expense.join(", "))}</textarea></label>
       <div class="modal-actions"><button class="primary-button" type="submit">Guardar definições</button></div></form>
-      <div class="settings-divider"></div><h2>Backup e restauro</h2><p class="panel-subtitle">Exporte uma cópia dos seus dados ou restaure um ficheiro JSON do CONTROLE+.</p>
+      <div class="settings-divider"></div><h2>Dados e backups</h2><p class="panel-subtitle">Exporte uma cópia dos seus dados ou restaure um ficheiro JSON do CONTROLE+.</p>
       <div class="backup-actions"><button class="secondary-button" type="button" data-backup-export><i data-lucide="download"></i> Exportar backup JSON</button><label class="secondary-button file-button"><i data-lucide="upload"></i> Importar backup JSON<input id="backup-import" type="file" accept="application/json,.json" hidden></label></div>
+      <div class="settings-divider"></div><h2>Aparência</h2><p class="panel-subtitle">Altere entre os modos claro e escuro através do ícone no cabeçalho.</p>
+      <div class="settings-divider"></div><h2>Conta e segurança</h2><p class="panel-subtitle">Esta versão funciona sem contas de utilizador e guarda os dados neste dispositivo. Autenticação e gestão de sessões ainda não estão disponíveis.</p>
       </section>`;
   }
 
   window.CPModules = {
-    finance: financeView, stock: stockView, reports: reportsView, settings: settingsView,
+    finance: financeView, stock: stockView, reports: reportsView, settings: settingsView, notifications: notificationsView,
     drawCharts: drawReportCharts, transactionForm, productForm, refresh: () => window.AppRouter.refresh()
   };
 
@@ -221,6 +234,17 @@
     if (action === "new-expense") transactionForm("expense");
     if (action === "new-product") productForm();
     if (e.target.closest("[data-backup-export]")) window.CPBackup.export();
+    const markRead = e.target.closest("[data-mark-read]")?.dataset.markRead;
+    if (markRead) { S.markNotificationRead(markRead); window.AppRouter.refresh(); }
+    if (e.target.closest("[data-mark-all-read]")) { S.markAllNotificationsRead(); window.AppRouter.refresh(); }
+    const alertProduct = e.target.closest("[data-open-alert-product]")?.dataset.openAlertProduct;
+    if (alertProduct) {
+      const alertId = e.target.closest("[data-open-alert-product]")?.dataset.alertId;
+      if (alertId) S.markNotificationRead(alertId);
+      const product = S.products().find(item => item.id === alertProduct);
+      window.AppRouter.renderRoute("stock");
+      if (product) productForm(product);
+    }
     const editTx = e.target.closest("[data-edit-transaction]")?.dataset.editTransaction;
     if (editTx) { const item=S.transactions().find(x=>x.id===editTx); if(item) transactionForm(item.type,item); }
     const delTx = e.target.closest("[data-delete-transaction]")?.dataset.deleteTransaction;
